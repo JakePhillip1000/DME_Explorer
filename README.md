@@ -8,3 +8,5 @@
 
 
 This project is a part of final project for EN842300 (Interactive Web Programming) course in academic year of 2026, Khon Kaen university, faculty of Engineering, Digital Media Engineering. We hope you enjoy using our website ^^.
+
+Enjoy and have fun visiting the website ^^
