@@ -192,6 +192,7 @@ app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
     res.status(500).json({message: "The server could not complete this request."});
 });
+
 if (!onVercel) {
     const port = Number(process.env.PORT) || 5000;
     createAppServer().listen(port, () => console.log(`Server started on port ${port}`));

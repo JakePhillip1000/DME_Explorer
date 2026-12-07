@@ -146,12 +146,21 @@ function ReadProject(body = {}) {
     };
 }
 
-function DatabaseError(res, error) {
+function DatabaseError(res, error, upstreamStatus) {
+    if (upstreamStatus === 0 || upstreamStatus >= 500) {
+        console.error("Project database unavailable:", { upstreamStatus });
+
+        return res.status(503).json({
+            success: false,
+            message: "Projects are temporarily unavailable. Please try again shortly."
+        });
+    }
+
     console.error("Project database error:", error);
 
     return res.status(500).json({
         success: false,
-        message: ""
+        message: "Could not complete the project request."
     });
 }
 
@@ -192,14 +201,14 @@ router.get("/", async (req, res) => {
             });
         }
 
-        const {data, error, count} = await query
+        const {data, error, count, status} = await query
             .order("priority", {ascending: false})
             .order("published_date", {ascending: false})
             .order("project_id", {ascending: false})
             .range((page - 1) * pageSize, page * pageSize - 1);
 
         if (error) {
-            return DatabaseError(res, error);
+            return DatabaseError(res, error, status);
         }
 
         return res.json({
@@ -224,14 +233,14 @@ router.get("/:projectId", async (req, res) => {
             });
         }
 
-        const {data, error} = await supabase
+        const {data, error, status} = await supabase
             .from(TABLE)
             .select(DETAIL_FIELDS)
             .eq("project_id", req.params.projectId)
             .maybeSingle();
 
         if (error) {
-            return DatabaseError(res, error);
+            return DatabaseError(res, error, status);
         }
 
         if (!data) {
@@ -266,14 +275,14 @@ router.post("/", RequireAdmin, ReceiveImage, async (req, res) => {
     }
 
     try {
-        const {data, error} = await supabase
+        const {data, error, status} = await supabase
             .from(TABLE)
             .insert(project)
             .select("project_id")
             .single();
 
         if (error) {
-            return DatabaseError(res, error);
+            return DatabaseError(res, error, status);
         }
 
         return res.status(201).json({
@@ -315,7 +324,7 @@ router.put("/:projectId", RequireAdmin, ReceiveImage, async (req, res) => {
     }
 
     try {
-        const {data, error} = await supabase
+        const {data, error, status} = await supabase
             .from(TABLE)
             .update(project)
             .eq("project_id", req.params.projectId)
@@ -323,7 +332,7 @@ router.put("/:projectId", RequireAdmin, ReceiveImage, async (req, res) => {
             .maybeSingle();
 
         if (error) {
-            return DatabaseError(res, error);
+            return DatabaseError(res, error, status);
         }
 
         if (!data) {
@@ -361,14 +370,14 @@ router.delete("/", RequireAdmin, async (req, res) => {
     try {
         const uniqueIds = [...new Set(ids)];
 
-        const {data, error} = await supabase
+        const {data, error, status} = await supabase
             .from(TABLE)
             .delete()
             .in("project_id", uniqueIds)
             .select("project_id");
 
         if (error) {
-            return DatabaseError(res, error);
+            return DatabaseError(res, error, status);
         }
 
         const deletedIds = (data || []).map(project => project.project_id);

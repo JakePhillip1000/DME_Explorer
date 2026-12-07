@@ -6,7 +6,6 @@ import GraduationCoEImage from "../../assets/images/Dme_graduate1.png";
 import DMEStudio from "../../assets/images/Dme_239_studio1.png";
 
 export function LoginCheck(){
-
     const navigate = useNavigate();
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
